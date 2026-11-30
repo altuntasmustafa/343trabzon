@@ -1,0 +1,20 @@
+{
+  "name": "ai-tradingview-android",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"const fs=require('fs');fs.copyFileSync('node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.js','www/lightweight-charts.js');console.log('Build complete');\"",
+    "lint": "node --check server.js && node --check lib/market-proxy.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.2",
+    "@capacitor/core": "^8.3.2",
+    "express": "^5.3.0",
+    "lightweight-charts": "^5.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.2"
+  }
+}

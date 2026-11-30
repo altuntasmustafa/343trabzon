@@ -1,0 +1,1666 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>AI TradingView — Gemini Teknik Analiz</title>
+  <style>
+    :root {
+      --bg-main: #0b0e14;
+      --bg-panel: #131722;
+      --bg-elevated: #1b2130;
+      --border: #242c3d;
+      --text-main: #e5e9f0;
+      --text-muted: #8b95a7;
+      --accent: #2962ff;
+      --green: #26a69a;
+      --red: #ef5350;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+      padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .symbol-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .symbol-select {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .price-box {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .price-val {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-sub {
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.live { background: #22c55e; }
+    .dot.connecting { background: #f59e0b; }
+    .dot.reconnecting { background: #ef4444; }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ai-btn {
+      background: linear-gradient(135deg, #2962ff, #6366f1);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ai-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pill.active {
+      background: var(--bg-elevated);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .metrics-strip {
+      display: flex;
+      gap: 10px;
+      padding: 5px 10px;
+      background: #0e121b;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow-x: auto;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .metrics-strip strong { color: var(--text-main); }
+
+    .error-banner {
+      display: none;
+      background: rgba(239, 83, 80, 0.16);
+      color: #fca5a5;
+      border-bottom: 1px solid rgba(239, 83, 80, 0.4);
+      padding: 8px 12px;
+      font-size: 12px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .error-banner.visible { display: flex; }
+
+    .chart-section {
+      position: relative;
+      flex: 1 1 56%;
+      min-height: 210px;
+      width: 100%;
+    }
+
+    #chartHost {
+      width: 100%;
+      height: 100%;
+    }
+
+    .bottom-panel {
+      flex: 0 0 38%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      min-height: 185px;
+    }
+
+    .panel-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .panel-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .panel-tab.active {
+      color: #fff;
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .tab-pane.active { display: flex; }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .bias-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .badge.BULLISH { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .badge.BEARISH { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .badge.NEUTRAL { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+    }
+
+    .card h4 {
+      margin: 0 0 5px 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .card p, .card ul {
+      margin: 0;
+      font-size: 12.5px;
+    }
+
+    .card ul { padding-left: 17px; }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ytd-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 4px 0 8px;
+    }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-bubble {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      max-width: 92%;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+    }
+    .chat-bubble.model {
+      align-self: flex-start;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-panel);
+      flex-shrink: 0;
+    }
+
+    .text-input {
+      flex: 1;
+      width: 100%;
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 99;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- UST BAR -->
+    <header class="top-bar">
+      <div class="symbol-group">
+        <select id="symbolSelect" class="symbol-select"></select>
+        <div class="price-box">
+          <span id="livePrice" class="price-val">--</span>
+          <span class="price-sub">
+            <span id="wsDot" class="dot connecting"></span>
+            <span id="priceChange">--%</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="analyzeBtn" class="ai-btn">✨ AI Analiz</button>
+        <button id="settingsBtn" class="icon-btn" aria-label="Ayarlar">⚙️</button>
+      </div>
+    </header>
+
+    <!-- ZAMAN DILIMI VE INDIKATOR CUBUGU -->
+    <div class="toolbar-row">
+      <div id="intervalGroup" class="pill-group"></div>
+      <div class="pill-group">
+        <button id="toggleEmaBtn" class="pill active">EMA</button>
+        <button id="toggleBbBtn" class="pill">BB</button>
+        <button id="toggleOverlayBtn" class="pill active">AI Cizim</button>
+        <button id="fitBtn" class="pill">Sigdir</button>
+      </div>
+    </div>
+
+    <!-- CANLI METRIK SERIDI -->
+    <div id="metricsStrip" class="metrics-strip">
+      <span>Veri yukleniyor...</span>
+    </div>
+
+    <!-- HATA BANNER -->
+    <div id="errorBanner" class="error-banner">
+      <span id="errorText"></span>
+      <button id="closeErrorBtn" class="icon-btn">✕</button>
+    </div>
+
+    <!-- GRAFIK -->
+    <main class="chart-section">
+      <div id="chartHost"></div>
+    </main>
+
+    <!-- ALT AI PANELI -->
+    <section class="bottom-panel">
+      <div class="panel-tabs">
+        <button class="panel-tab active" data-tab="analysis">Gemini Analiz</button>
+        <button class="panel-tab" data-tab="chat" id="chatTabBtn">Grafige Sor (0)</button>
+        <button class="panel-tab" data-tab="history" id="historyTabBtn">Gecmis (0)</button>
+      </div>
+
+      <div id="pane-analysis" class="tab-pane active">
+        <div id="analysisBody" class="panel-body"></div>
+      </div>
+
+      <div id="pane-chat" class="tab-pane">
+        <div class="panel-body">
+          <div id="chatBox" class="chat-box"></div>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" class="text-input" placeholder="Grafikle ilgili sorunuzu yazin..." />
+          <button id="chatSendBtn" class="ai-btn">Gonder</button>
+        </div>
+      </div>
+
+      <div id="pane-history" class="tab-pane">
+        <div id="historyBody" class="panel-body"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- AYARLAR MODALI -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin:0;font-size:16px;">Ayarlar (Google Gemini)</h3>
+
+      <label class="field-label">
+        Ozel Binance Sembolu Ac (Or: TONUSDT, PEPEUSDT, ARBUSDT)
+        <div class="btn-row">
+          <input id="customSymbolInput" class="text-input" placeholder="Or: TONUSDT" />
+          <button id="openCustomSymbolBtn" class="icon-btn">Ac</button>
+        </div>
+      </label>
+
+      <label class="field-label">
+        Google Gemini API Anahtari (aistudio.google.com)
+        <input id="apiKeyInput" type="password" class="text-input" placeholder="AIzaSy..." />
+      </label>
+
+      <label class="field-label">
+        Gemini Modeli
+        <select id="modelSelect" class="text-input">
+          <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Hizli / Ucretsiz Katman)</option>
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash (Hizli Flash)</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (En Ekonomik)</option>
+          <option value="gemini-4-carbon">Gemini 4 Carbon (Derin Analiz - Ucretli)</option>
+          <option value="gemini-4-neon">Gemini 4 Neon (Ileri Muhakeme - Ucretli)</option>
+        </select>
+      </label>
+
+      <label class="field-label">
+        Istege Bagli Ozel Model Adi (Bos birakirsan yukaridaki secim kullanilir)
+        <input id="customModelInput" class="text-input" placeholder="Or: gemini-4-hydrogen" />
+      </label>
+
+      <label class="checkbox-row">
+        <input id="screenshotCheckbox" type="checkbox" checked />
+        Grafigin ekran goruntusunu de Gemini'ye gonder (Multimodal)
+      </label>
+
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button id="cancelSettingsBtn" class="icon-btn">Iptal</button>
+        <button id="saveSettingsBtn" class="ai-btn">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const POPULAR_SYMBOLS = [
+        'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT',
+        'AVAXUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT', 'SUIUSDT', 'PAXGUSDT'
+      ];
+      const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'];
+      const REST_MIRRORS = ['https://data-api.binance.vision', 'https://api.binance.com'];
+      const WS_MIRRORS = ['wss://data-stream.binance.vision/ws', 'wss://stream.binance.com:9443/ws'];
+      const SETTINGS_KEY = 'ai_tv_html_settings_v1';
+      const HISTORY_KEY = 'ai_tv_html_history_v1';
+
+      const state = {
+        symbol: 'BTCUSDT',
+        interval: '15m',
+        candles: [],
+        indicators: null,
+        showEMA: true,
+        showBB: false,
+        showAIOverlays: true,
+        analysis: null,
+        analyzing: false,
+        chatMessages: [],
+        chatLoading: false,
+        history: loadJSON(HISTORY_KEY, []),
+        settings: Object.assign(
+          { geminiApiKey: '', geminiModel: 'gemini-4-hydrogen', customModel: '', sendChartScreenshot: true },
+          loadJSON(SETTINGS_KEY, {})
+        ),
+        wsUnsubscribe: null
+      };
+
+      const analysisCache = new Map();
+      let LC = null;
+      let chart = null;
+      let candleSeries = null;
+      let volumeSeries = null;
+      let ema20Series = null;
+      let ema50Series = null;
+      let ema200Series = null;
+      let bbUpperSeries = null;
+      let bbLowerSeries = null;
+      let markersPlugin = null;
+      let priceLines = [];
+
+      // DOM referanslari
+      const el = {
+        symbolSelect: document.getElementById('symbolSelect'),
+        livePrice: document.getElementById('livePrice'),
+        wsDot: document.getElementById('wsDot'),
+        priceChange: document.getElementById('priceChange'),
+        analyzeBtn: document.getElementById('analyzeBtn'),
+        settingsBtn: document.getElementById('settingsBtn'),
+        intervalGroup: document.getElementById('intervalGroup'),
+        toggleEmaBtn: document.getElementById('toggleEmaBtn'),
+        toggleBbBtn: document.getElementById('toggleBbBtn'),
+        toggleOverlayBtn: document.getElementById('toggleOverlayBtn'),
+        fitBtn: document.getElementById('fitBtn'),
+        metricsStrip: document.getElementById('metricsStrip'),
+        errorBanner: document.getElementById('errorBanner'),
+        errorText: document.getElementById('errorText'),
+        closeErrorBtn: document.getElementById('closeErrorBtn'),
+        chartHost: document.getElementById('chartHost'),
+        analysisBody: document.getElementById('analysisBody'),
+        chatBox: document.getElementById('chatBox'),
+        chatInput: document.getElementById('chatInput'),
+        chatSendBtn: document.getElementById('chatSendBtn'),
+        chatTabBtn: document.getElementById('chatTabBtn'),
+        historyTabBtn: document.getElementById('historyTabBtn'),
+        historyBody: document.getElementById('historyBody'),
+        settingsModal: document.getElementById('settingsModal'),
+        customSymbolInput: document.getElementById('customSymbolInput'),
+        openCustomSymbolBtn: document.getElementById('openCustomSymbolBtn'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        modelSelect: document.getElementById('modelSelect'),
+        customModelInput: document.getElementById('customModelInput'),
+        screenshotCheckbox: document.getElementById('screenshotCheckbox'),
+        cancelSettingsBtn: document.getElementById('cancelSettingsBtn'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn')
+      };
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showError(msg) {
+        if (!msg) {
+          el.errorBanner.classList.remove('visible');
+          el.errorText.textContent = '';
+          return;
+        }
+        el.errorText.textContent = msg;
+        el.errorBanner.classList.add('visible');
+      }
+
+      function round(val) {
+        if (!Number.isFinite(val)) return 0;
+        if (Math.abs(val) >= 1000) return Number(val.toFixed(2));
+        if (Math.abs(val) >= 1) return Number(val.toFixed(4));
+        return Number(val.toFixed(6));
+      }
+
+      function getActiveModel() {
+        return (state.settings.customModel || state.settings.geminiModel || 'gemini-4-hydrogen').trim();
+      }
+
+      // ==========================================
+      // 1. LIGHTWEIGHT CHARTS V5 YUKLEYICI
+      // ==========================================
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = () => (window.LightweightCharts ? resolve(window.LightweightCharts) : reject(new Error('Global bulunamadi')));
+          s.onerror = () => reject(new Error('Yuklenemedi: ' + src));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureLightweightCharts() {
+        if (window.LightweightCharts) return window.LightweightCharts;
+        const sources = [
+          './lightweight-charts.js',
+          'https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js',
+          'https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js'
+        ];
+        for (const src of sources) {
+          try {
+            return await loadScript(src);
+          } catch (_) {}
+        }
+        throw new Error('TradingView grafik kutuphanesi yuklenemedi. Internet baglantinizi kontrol edin.');
+      }
+
+      // ==========================================
+      // 2. DETERMINISTIK INDIKATOR MOTORU
+      // ==========================================
+      function calcEMA(candles, period) {
+        if (candles.length < period) return [];
+        const k = 2 / (period + 1);
+        let sum = 0;
+        for (let i = 0; i < period; i++) sum += candles[i].close;
+        let ema = sum / period;
+        const out = [{ time: candles[period - 1].time, value: round(ema) }];
+        for (let i = period; i < candles.length; i++) {
+          ema = candles[i].close * k + ema * (1 - k);
+          out.push({ time: candles[i].time, value: round(ema) });
+        }
+        return out;
+      }
+
+      function calcEMAFromValues(values, period) {
+        if (values.length < period) return [];
+        const k = 2 / (period + 1);
+        let sum = 0;
+        for (let i = 0; i < period; i++) sum += values[i];
+        let ema = sum / period;
+        const out = [ema];
+        for (let i = period; i < values.length; i++) {
+          ema = values[i] * k + ema * (1 - k);
+          out.push(ema);
+        }
+        return out;
+      }
+
+      function calcRSI(candles, period) {
+        if (candles.length <= period) return null;
+        let gains = 0, losses = 0;
+        for (let i = 1; i <= period; i++) {
+          const d = candles[i].close - candles[i - 1].close;
+          if (d >= 0) gains += d; else losses -= d;
+        }
+        let avgGain = gains / period;
+        let avgLoss = losses / period;
+        for (let i = period + 1; i < candles.length; i++) {
+          const d = candles[i].close - candles[i - 1].close;
+          avgGain = (avgGain * (period - 1) + (d > 0 ? d : 0)) / period;
+          avgLoss = (avgLoss * (period - 1) + (d < 0 ? -d : 0)) / period;
+        }
+        if (avgLoss === 0) return 100;
+        return Number((100 - 100 / (1 + avgGain / avgLoss)).toFixed(2));
+      }
+
+      function calcMACD(candles) {
+        if (candles.length < 35) return null;
+        const closes = candles.map((c) => c.close);
+        const ema12 = calcEMAFromValues(closes, 12);
+        const ema26 = calcEMAFromValues(closes, 26);
+        const offset = 14;
+        const macdLine = [];
+        for (let i = 0; i < ema26.length; i++) macdLine.push(ema12[i + offset] - ema26[i]);
+        const signalLine = calcEMAFromValues(macdLine, 9);
+        if (!signalLine.length) return null;
+        const m = macdLine[macdLine.length - 1];
+        const s = signalLine[signalLine.length - 1];
+        return { macd: round(m), signal: round(s), histogram: round(m - s) };
+      }
+
+      function calcBollinger(candles, period, mult) {
+        const upperSeries = [];
+        const lowerSeries = [];
+        let latest = null;
+        if (candles.length < period) return { upperSeries, lowerSeries, latest };
+        for (let i = period - 1; i < candles.length; i++) {
+          let sum = 0;
+          for (let j = i - period + 1; j <= i; j++) sum += candles[j].close;
+          const mean = sum / period;
+          let sq = 0;
+          for (let j = i - period + 1; j <= i; j++) {
+            const d = candles[j].close - mean;
+            sq += d * d;
+          }
+          const std = Math.sqrt(sq / period);
+          const u = round(mean + mult * std);
+          const l = round(mean - mult * std);
+          upperSeries.push({ time: candles[i].time, value: u });
+          lowerSeries.push({ time: candles[i].time, value: l });
+          latest = { upper: u, middle: round(mean), lower: l };
+        }
+        return { upperSeries, lowerSeries, latest };
+      }
+
+      function calcATR(candles, period) {
+        if (candles.length <= period) return null;
+        const trs = [];
+        for (let i = 1; i < candles.length; i++) {
+          const h = candles[i].high, l = candles[i].low, pc = candles[i - 1].close;
+          trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+        }
+        let atr = trs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+        for (let i = period; i < trs.length; i++) atr = (atr * (period - 1) + trs[i]) / period;
+        return round(atr);
+      }
+
+      function clusterLevels(levels, tolPct) {
+        if (!levels.length) return [];
+        const sorted = [...levels].sort((a, b) => a - b);
+        const clusters = [[sorted[0]]];
+        for (let i = 1; i < sorted.length; i++) {
+          const last = clusters[clusters.length - 1];
+          const avg = last.reduce((a, b) => a + b, 0) / last.length;
+          if (Math.abs(sorted[i] - avg) / avg <= tolPct) last.push(sorted[i]);
+          else clusters.push([sorted[i]]);
+        }
+        return clusters
+          .sort((a, b) => b.length - a.length)
+          .map((c) => round(c.reduce((a, b) => a + b, 0) / c.length));
+      }
+
+      function detectPivots(candles) {
+        const highs = [], lows = [];
+        const lb = 4;
+        const recent = candles.slice(-140);
+        for (let i = lb; i < recent.length - lb; i++) {
+          let isH = true, isL = true;
+          for (let j = i - lb; j <= i + lb; j++) {
+            if (j === i) continue;
+            if (recent[j].high >= recent[i].high) isH = false;
+            if (recent[j].low <= recent[i].low) isL = false;
+          }
+          if (isH) highs.push(recent[i].high);
+          if (isL) lows.push(recent[i].low);
+        }
+        const lastPrice = candles[candles.length - 1].close;
+        const supports = clusterLevels(lows.filter((p) => p < lastPrice), 0.004).sort((a, b) => b - a).slice(0, 3);
+        const resistances = clusterLevels(highs.filter((p) => p > lastPrice), 0.004).sort((a, b) => a - b).slice(0, 3);
+
+        let trendStructure = 'Yatay / Kararsiz (Range)';
+        if (highs.length >= 2 && lows.length >= 2) {
+          const hh = highs[highs.length - 1] > highs[highs.length - 2];
+          const hl = lows[lows.length - 1] > lows[lows.length - 2];
+          const lh = highs[highs.length - 1] < highs[highs.length - 2];
+          const ll = lows[lows.length - 1] < lows[lows.length - 2];
+          if (hh && hl) trendStructure = 'Yukselen Trend (HH + HL)';
+          else if (lh && ll) trendStructure = 'Dusen Trend (LH + LL)';
+          else if (hh && ll) trendStructure = 'Genisleyen Volatilite';
+          else if (lh && hl) trendStructure = 'Sikisma / Ucgen (LH + HL)';
+        }
+        return { supports, resistances, trendStructure };
+      }
+
+      function calculateIndicators(candles) {
+        if (!candles.length) return null;
+        const last = candles[candles.length - 1];
+        const first = candles[0];
+        const priceChangePct = first.open > 0 ? Number((((last.close - first.open) / first.open) * 100).toFixed(2)) : 0;
+        const e20 = calcEMA(candles, 20);
+        const e50 = calcEMA(candles, 50);
+        const e200 = calcEMA(candles, 200);
+        const bbObj = calcBollinger(candles, 20, 2);
+        const volWin = candles.slice(-21, -1);
+        const avgVol = volWin.length ? volWin.reduce((s, c) => s + c.volume, 0) / volWin.length : 0;
+        const { supports, resistances, trendStructure } = detectPivots(candles);
+
+        return {
+          lastPrice: round(last.close),
+          priceChangePct,
+          ema20: e20.length ? e20[e20.length - 1].value : null,
+          ema50: e50.length ? e50[e50.length - 1].value : null,
+          ema200: e200.length ? e200[e200.length - 1].value : null,
+          rsi14: calcRSI(candles, 14),
+          macd: calcMACD(candles),
+          bb: bbObj.latest,
+          atr14: calcATR(candles, 14),
+          volumeRatio: avgVol > 0 ? Number((last.volume / avgVol).toFixed(2)) : null,
+          trendStructure,
+          supports,
+          resistances,
+          ema20Series: e20,
+          ema50Series: e50,
+          ema200Series: e200,
+          bbUpperSeries: bbObj.upperSeries,
+          bbLowerSeries: bbObj.lowerSeries
+        };
+      }
+
+      // ==========================================
+      // 3. BINANCE CANLI VERI SERVISI
+      // ==========================================
+      async function fetchKlines(symbol, interval, limit) {
+        const clean = symbol.trim().toUpperCase();
+        let lastErr = null;
+        for (const base of REST_MIRRORS) {
+          try {
+            const res = await fetch(`${base}/api/v3/klines?symbol=${encodeURIComponent(clean)}&interval=${interval}&limit=${limit}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status} (${clean})`);
+            const raw = await res.json();
+            return raw.map((k) => ({
+              time: Math.floor(Number(k[0]) / 1000),
+              open: Number(k[1]),
+              high: Number(k[2]),
+              low: Number(k[3]),
+              close: Number(k[4]),
+              volume: Number(k[5])
+            }));
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw new Error(`Binance verisi alinamadi (${clean}): ${lastErr ? lastErr.message : 'Ag hatasi'}`);
+      }
+
+      function getHigherTimeframe(iv) {
+        const map = { '1m': '15m', '5m': '1h', '15m': '4h', '1h': '4h', '4h': '1d', '1d': null };
+        return map[iv] || null;
+      }
+
+      async function fetchHigherTimeframeSummary(symbol, iv) {
+        const htf = getHigherTimeframe(iv);
+        if (!htf) return null;
+        try {
+          const candles = await fetchKlines(symbol, htf, 220);
+          const ind = calculateIndicators(candles);
+          return {
+            interval: htf,
+            lastPrice: ind.lastPrice,
+            ema50: ind.ema50,
+            ema200: ind.ema200,
+            rsi14: ind.rsi14,
+            trendStructure: ind.trendStructure
+          };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function subscribeKlineStream(symbol, interval, onCandle, onStatus) {
+        let ws = null;
+        let closed = false;
+        let attempt = 0;
+        let timer = null;
+
+        function connect() {
+          if (closed) return;
+          onStatus(attempt === 0 ? 'connecting' : 'reconnecting');
+          const mirror = WS_MIRRORS[attempt % WS_MIRRORS.length];
+          ws = new WebSocket(`${mirror}/${symbol.toLowerCase()}@kline_${interval}`);
+          ws.onopen = () => { attempt = 0; onStatus('live'); };
+          ws.onmessage = (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              if (!msg.k) return;
+              onCandle({
+                time: Math.floor(msg.k.t / 1000),
+                open: Number(msg.k.o),
+                high: Number(msg.k.h),
+                low: Number(msg.k.l),
+                close: Number(msg.k.c),
+                volume: Number(msg.k.v)
+              });
+            } catch (_) {}
+          };
+          ws.onerror = () => { if (ws) ws.close(); };
+          ws.onclose = () => {
+            if (closed) return;
+            attempt += 1;
+            onStatus('reconnecting');
+            timer = setTimeout(connect, Math.min(1000 * Math.pow(1.6, attempt), 12000));
+          };
+        }
+
+        connect();
+        return () => {
+          closed = true;
+          if (timer) clearTimeout(timer);
+          if (ws) { ws.onclose = null; ws.onerror = null; ws.onmessage = null; ws.close(); }
+        };
+      }
+
+      // ==========================================
+      // 4. GOOGLE GEMINI MULTIMODAL + JSON SERVISI
+      // ==========================================
+      function extractGeminiText(payload) {
+        if (payload && payload.error && payload.error.message) {
+          throw new Error(payload.error.message);
+        }
+        const parts = (((payload || {}).candidates || [])[0] || {}).content?.parts || [];
+        const txt = parts.map((p) => p.text || '').join('').trim();
+        if (!txt) throw new Error('Gemini bos yanit dondurdu. API kotanizi veya modeli kontrol edin.');
+        return txt;
+      }
+
+      async function runGeminiAnalysis(forceRefresh) {
+        const apiKey = state.settings.geminiApiKey.trim();
+        if (!apiKey) {
+          openSettingsModal();
+          showError('Once Ayarlar (⚙️) menusunden Google Gemini API anahtarinizi girin.');
+          return;
+        }
+        if (state.candles.length < 30 || !state.indicators) {
+          showError('Grafik verileri henuz yukleniyor, bir saniye bekleyin.');
+          return;
+        }
+
+        const model = getActiveModel();
+        const cacheKey = `${state.symbol}_${state.interval}_${model}`;
+        const cached = analysisCache.get(cacheKey);
+        if (!forceRefresh && cached && cached.expiresAt > Date.now()) {
+          state.analysis = cached.data;
+          renderAnalysis();
+          renderAIOverlays();
+          switchTab('analysis');
+          return;
+        }
+
+        state.analyzing = true;
+        el.analyzeBtn.disabled = true;
+        el.analyzeBtn.textContent = 'Analiz...';
+        showError(null);
+        switchTab('analysis');
+        renderAnalysis();
+
+        try {
+          let screenshot = null;
+          if (state.settings.sendChartScreenshot && chart && typeof chart.takeScreenshot === 'function') {
+            try {
+              screenshot = chart.takeScreenshot().toDataURL('image/png');
+            } catch (_) {}
+          }
+
+          const htfSummary = await fetchHigherTimeframeSummary(state.symbol, state.interval);
+          const ind = state.indicators;
+          const metricsPayload = {
+            symbol: state.symbol,
+            interval: state.interval,
+            lastPrice: ind.lastPrice,
+            periodChangePct: ind.priceChangePct,
+            trendStructure: ind.trendStructure,
+            ema20: ind.ema20,
+            ema50: ind.ema50,
+            ema200: ind.ema200,
+            rsi14: ind.rsi14,
+            macd: ind.macd,
+            bollinger: ind.bb,
+            atr14: ind.atr14,
+            volumeRatioVs20Avg: ind.volumeRatio,
+            algorithmicSupports: ind.supports,
+            algorithmicResistances: ind.resistances,
+            higherTimeframeContext: htfSummary,
+            last25Candles: state.candles.slice(-25).map((c) => ({
+              t: new Date(c.time * 1000).toISOString().slice(5, 16),
+              o: c.open, h: c.high, l: c.low, c: c.close, v: Number(c.volume.toFixed(2))
+            }))
+          };
+
+          const systemInstruction = `Sen kurumsal duzeyde bir teknik analiz ve piyasa yapisi asistanisin.
+KESIN KURALLAR:
+1. Sadece sana verilen matematiksel JSON metriklerine ve (varsa) grafik gorseline dayan. Asla fiyat veya indikatör uydurma.
+2. Tum aciklamalari acik, profesyonel Turkce ile yaz.
+3. Kesin al/sat emri verme; olasiliksal boga/ayi senaryolari, kritik destek/direnc seviyeleri ve senaryonun iptal olacagi (invalidation) fiyati belirt.
+4. support_levels mutlaka guncel fiyatin (${ind.lastPrice}) altinda, resistance_levels mutlaka ustunde en fazla 2'ser gercekci seviye olsun.
+5. Grafik gorseli verildiyse mum formasyonlarini (fitil reddi, yutan mum, kanal/ucgen kirilimi) mutlaka gozlemlere ekle.`;
+
+          const parts = [{
+            text: `Asagidaki ${state.symbol} (${state.interval}) piyasa verisini ve grafik goruntusunu inceleyip istenen JSON formatinda teknik analiz uret:\n\n${JSON.stringify(metricsPayload)}`
+          }];
+
+          if (screenshot && screenshot.includes(',')) {
+            parts.push({ inlineData: { mimeType: 'image/png', data: screenshot.split(',')[1] } });
+          }
+
+          const responseSchema = {
+            type: 'OBJECT',
+            properties: {
+              market_bias: { type: 'STRING', enum: ['BULLISH', 'BEARISH', 'NEUTRAL'] },
+              confidence_score: { type: 'INTEGER' },
+              summary: { type: 'STRING' },
+              key_observations: { type: 'ARRAY', items: { type: 'STRING' } },
+              bullish_scenario: { type: 'STRING' },
+              bearish_scenario: { type: 'STRING' },
+              invalidation_level: { type: 'NUMBER' },
+              support_levels: { type: 'ARRAY', items: { type: 'NUMBER' } },
+              resistance_levels: { type: 'ARRAY', items: { type: 'NUMBER' } }
+            },
+            required: [
+              'market_bias', 'confidence_score', 'summary', 'key_observations',
+              'bullish_scenario', 'bearish_scenario', 'invalidation_level',
+              'support_levels', 'resistance_levels'
+            ]
+          };
+
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents: [{ role: 'user', parts }],
+                generationConfig: { responseMimeType: 'application/json', responseSchema }
+              })
+            }
+          );
+
+          const payload = await res.json();
+          if (!res.ok) throw new Error((payload.error && payload.error.message) || `Gemini HTTP ${res.status}`);
+
+          const rawTxt = extractGeminiText(payload)
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```$/i, '')
+            .trim();
+          const parsed = JSON.parse(rawTxt);
+
+          const validSupports = (parsed.support_levels || []).filter((n) => Number.isFinite(n) && n > 0).slice(0, 2);
+          const validResistances = (parsed.resistance_levels || []).filter((n) => Number.isFinite(n) && n > 0).slice(0, 2);
+          const validInv = Number.isFinite(parsed.invalidation_level) && parsed.invalidation_level > 0
+            ? parsed.invalidation_level
+            : (validSupports[0] || ind.lastPrice);
+
+          const overlays = [
+            ...validSupports.map((price, idx) => ({ price, label: `AI Destek ${idx + 1}`, type: 'support' })),
+            ...validResistances.map((price, idx) => ({ price, label: `AI Direnc ${idx + 1}`, type: 'resistance' })),
+            { price: validInv, label: 'AI Iptal (Stop Ref)', type: 'invalidation' }
+          ];
+
+          const result = {
+            id: `${Date.now()}_${state.symbol}_${state.interval}`,
+            timestamp: Date.now(),
+            symbol: state.symbol,
+            interval: state.interval,
+            model,
+            market_bias: parsed.market_bias || 'NEUTRAL',
+            confidence_score: Math.max(0, Math.min(100, Math.round(parsed.confidence_score || 50))),
+            summary: parsed.summary || '',
+            key_observations: Array.isArray(parsed.key_observations) ? parsed.key_observations : [],
+            bullish_scenario: parsed.bullish_scenario || '',
+            bearish_scenario: parsed.bearish_scenario || '',
+            invalidation_level: validInv,
+            support_levels: validSupports,
+            resistance_levels: validResistances,
+            chart_overlays: overlays
+          };
+
+          analysisCache.set(cacheKey, { expiresAt: Date.now() + 60000, data: result });
+          state.analysis = result;
+          state.showAIOverlays = true;
+          el.toggleOverlayBtn.classList.add('active');
+
+          state.history = [result, ...state.history.filter((h) => h.id !== result.id)].slice(0, 20);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+          renderHistory();
+          renderAIOverlays();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : 'Gemini analizi basarisiz oldu.');
+        } finally {
+          state.analyzing = false;
+          el.analyzeBtn.disabled = false;
+          el.analyzeBtn.textContent = '✨ AI Analiz';
+          renderAnalysis();
+        }
+      }
+
+      async function sendChatQuestion() {
+        const q = el.chatInput.value.trim();
+        if (!q || state.chatLoading) return;
+        const apiKey = state.settings.geminiApiKey.trim();
+        if (!apiKey) {
+          openSettingsModal();
+          return;
+        }
+
+        const prevHistory = state.chatMessages.slice();
+        state.chatMessages.push({ role: 'user', text: q });
+        el.chatInput.value = '';
+        state.chatLoading = true;
+        el.chatSendBtn.disabled = true;
+        showError(null);
+        renderChat();
+
+        try {
+          const model = getActiveModel();
+          const ind = state.indicators || {};
+          const ctx = {
+            symbol: state.symbol,
+            interval: state.interval,
+            lastPrice: ind.lastPrice,
+            ema20: ind.ema20,
+            ema50: ind.ema50,
+            ema200: ind.ema200,
+            rsi14: ind.rsi14,
+            macd: ind.macd,
+            trendStructure: ind.trendStructure,
+            latestAnalysisSummary: state.analysis ? state.analysis.summary : null
+          };
+
+          const contents = [
+            ...prevHistory.slice(-6).map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
+            { role: 'user', parts: [{ text: q }] }
+          ];
+
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+              body: JSON.stringify({
+                systemInstruction: {
+                  parts: [{
+                    text: `Sen ${state.symbol} (${state.interval}) grafigini yorumlayan Turkce teknik analiz asistanisin. Guncel veriler: ${JSON.stringify(ctx)}. Kisa, net, rakamlara dayali yanit ver. Yatirim tavsiyesi verme.`
+                  }]
+                },
+                contents
+              })
+            }
+          );
+
+          const payload = await res.json();
+          if (!res.ok) throw new Error((payload.error && payload.error.message) || `Sohbet HTTP ${res.status}`);
+          state.chatMessages.push({ role: 'model', text: extractGeminiText(payload) });
+        } catch (err) {
+          showError(err instanceof Error ? err.message : 'Sohbet yaniti alinamadi.');
+        } finally {
+          state.chatLoading = false;
+          el.chatSendBtn.disabled = false;
+          renderChat();
+        }
+      }
+
+      // ==========================================
+      // 5. TRADINGVIEW GRAFIK KURULUMU VE CIZIM
+      // ==========================================
+      function initChart() {
+        chart = LC.createChart(el.chartHost, {
+          autoSize: true,
+          layout: {
+            background: { type: LC.ColorType.Solid, color: '#0b0e14' },
+            textColor: '#9aa4b2',
+            fontSize: 11
+          },
+          grid: {
+            vertLines: { color: '#171c26' },
+            horzLines: { color: '#171c26' }
+          },
+          crosshair: {
+            vertLine: { color: '#475569', labelBackgroundColor: '#1e293b' },
+            horzLine: { color: '#475569', labelBackgroundColor: '#1e293b' }
+          },
+          rightPriceScale: {
+            borderColor: '#1f2633',
+            scaleMargins: { top: 0.08, bottom: 0.2 }
+          },
+          timeScale: {
+            borderColor: '#1f2633',
+            timeVisible: true,
+            secondsVisible: false
+          }
+        });
+
+        candleSeries = chart.addSeries(LC.CandlestickSeries, {
+          upColor: '#26a69a',
+          downColor: '#ef5350',
+          borderVisible: false,
+          wickUpColor: '#26a69a',
+          wickDownColor: '#ef5350'
+        });
+
+        volumeSeries = chart.addSeries(LC.HistogramSeries, {
+          priceFormat: { type: 'volume' },
+          priceScaleId: ''
+        });
+        volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
+        ema20Series = chart.addSeries(LC.LineSeries, {
+          color: '#f59e0b', lineWidth: 1, priceLineVisible: false, lastValueVisible: false
+        });
+        ema50Series = chart.addSeries(LC.LineSeries, {
+          color: '#3b82f6', lineWidth: 1, priceLineVisible: false, lastValueVisible: false
+        });
+        ema200Series = chart.addSeries(LC.LineSeries, {
+          color: '#a855f7', lineWidth: 2, priceLineVisible: false, lastValueVisible: false
+        });
+        bbUpperSeries = chart.addSeries(LC.LineSeries, {
+          color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: LC.LineStyle.Dotted,
+          priceLineVisible: false, lastValueVisible: false
+        });
+        bbLowerSeries = chart.addSeries(LC.LineSeries, {
+          color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: LC.LineStyle.Dotted,
+          priceLineVisible: false, lastValueVisible: false
+        });
+
+        if (typeof LC.createSeriesMarkers === 'function') {
+          markersPlugin = LC.createSeriesMarkers(candleSeries, []);
+        }
+      }
+
+      function renderIndicatorSeries() {
+        const ind = state.indicators;
+        if (!ind || !ema20Series) return;
+        ema20Series.setData(state.showEMA ? ind.ema20Series : []);
+        ema50Series.setData(state.showEMA ? ind.ema50Series : []);
+        ema200Series.setData(state.showEMA ? ind.ema200Series : []);
+        bbUpperSeries.setData(state.showBB ? ind.bbUpperSeries : []);
+        bbLowerSeries.setData(state.showBB ? ind.bbLowerSeries : []);
+      }
+
+      function renderAIOverlays() {
+        if (!candleSeries) return;
+        for (const line of priceLines) candleSeries.removePriceLine(line);
+        priceLines = [];
+
+        if (!state.showAIOverlays || !state.analysis || !state.analysis.chart_overlays.length) {
+          if (markersPlugin) markersPlugin.setMarkers([]);
+          return;
+        }
+
+        for (const ov of state.analysis.chart_overlays) {
+          const color = ov.type === 'support' ? '#22c55e' : ov.type === 'resistance' ? '#ef4444' : '#f59e0b';
+          const pl = candleSeries.createPriceLine({
+            price: ov.price,
+            color,
+            lineWidth: ov.type === 'invalidation' ? 2 : 1,
+            lineStyle: ov.type === 'invalidation' ? LC.LineStyle.Solid : LC.LineStyle.Dashed,
+            axisLabelVisible: true,
+            title: ov.label
+          });
+          priceLines.push(pl);
+        }
+
+        const latest = state.candles[state.candles.length - 1];
+        if (latest && markersPlugin) {
+          const b = state.analysis.market_bias;
+          markersPlugin.setMarkers([{
+            time: latest.time,
+            position: b === 'BEARISH' ? 'aboveBar' : 'belowBar',
+            color: b === 'BULLISH' ? '#22c55e' : b === 'BEARISH' ? '#ef4444' : '#eab308',
+            shape: b === 'BULLISH' ? 'arrowUp' : b === 'BEARISH' ? 'arrowDown' : 'circle',
+            text: `AI: ${b}`
+          }]);
+        }
+      }
+
+      function renderHeaderAndMetrics() {
+        const ind = state.indicators;
+        if (!ind) return;
+        const up = ind.priceChangePct >= 0;
+        const color = up ? '#26a69a' : '#ef5350';
+        el.livePrice.textContent = ind.lastPrice.toLocaleString('en-US');
+        el.livePrice.style.color = color;
+        el.priceChange.textContent = `${up ? '+' : ''}${ind.priceChangePct}%`;
+        el.priceChange.style.color = color;
+
+        el.metricsStrip.innerHTML =
+          `<span>RSI(14): <strong>${ind.rsi14 ?? '--'}</strong></span>` +
+          `<span>EMA20: <strong>${ind.ema20 ?? '--'}</strong></span>` +
+          `<span>EMA50: <strong>${ind.ema50 ?? '--'}</strong></span>` +
+          `<span>EMA200: <strong>${ind.ema200 ?? '--'}</strong></span>` +
+          `<span>ATR: <strong>${ind.atr14 ?? '--'}</strong></span>` +
+          `<span>Hacim: <strong>${ind.volumeRatio ? ind.volumeRatio + 'x' : '--'}</strong></span>` +
+          `<span>Yapi: <strong>${escapeHtml(ind.trendStructure)}</strong></span>`;
+      }
+
+      function renderAnalysis() {
+        if (state.analyzing) {
+          el.analysisBody.innerHTML = `
+            <div class="card">
+              <h4>Gemini Grafigi Inceliyor...</h4>
+              <p>Matematiksel indikatörler, ust zaman dilimi trendi ve mum goruntusu analiz ediliyor.</p>
+            </div>`;
+          return;
+        }
+
+        if (!state.analysis) {
+          el.analysisBody.innerHTML = `
+            <div class="card">
+              <h4>Hazir — ${escapeHtml(state.symbol)} (${escapeHtml(state.interval)})</h4>
+              <p>Yukaridaki <strong>✨ AI Analiz</strong> butonuna dokundugunuzda tum indikatörler, ust zaman dilimi ve grafigin ekran goruntusu <strong>${escapeHtml(getActiveModel())}</strong> ile incelenip destek/direnc cizgileri grafige cizilir.</p>
+            </div>`;
+          return;
+        }
+
+        const a = state.analysis;
+        const biasText = a.market_bias === 'BULLISH'
+          ? '▲ YUKSELIS EGILIMI (BULLISH)'
+          : a.market_bias === 'BEARISH'
+            ? '▼ DUSUS EGILIMI (BEARISH)'
+            : '● NOTR / YATAY (NEUTRAL)';
+
+        el.analysisBody.innerHTML = `
+          <div class="bias-row">
+            <span class="badge ${escapeHtml(a.market_bias)}">${biasText}</span>
+            <div class="btn-row">
+              <span style="font-size:12px;color:#9aa4b2;">Guven: <strong>%${a.confidence_score}</strong></span>
+              <button id="refreshAnalysisBtn" class="icon-btn" title="Yeniden Analiz Et">↻</button>
+            </div>
+          </div>
+          <div class="card">
+            <h4>Ozet (${escapeHtml(a.model)})</h4>
+            <p>${escapeHtml(a.summary)}</p>
+          </div>
+          <div class="card">
+            <h4>Kritik Gozlemler</h4>
+            <ul>${a.key_observations.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>
+          </div>
+          <div class="scenario-grid">
+            <div class="card">
+              <h4 style="color:#4ade80;">Boga Senaryosu</h4>
+              <p>${escapeHtml(a.bullish_scenario)}</p>
+            </div>
+            <div class="card">
+              <h4 style="color:#f87171;">Ayi Senaryosu</h4>
+              <p>${escapeHtml(a.bearish_scenario)}</p>
+            </div>
+          </div>
+          <div class="card">
+            <h4>Grafige Cizilen AI Seviyeleri</h4>
+            <p>
+              Destek: <strong>${escapeHtml(a.support_levels.join(', ') || '--')}</strong> |
+              Direnc: <strong>${escapeHtml(a.resistance_levels.join(', ') || '--')}</strong> |
+              Iptal: <strong style="color:#f59e0b;">${escapeHtml(a.invalidation_level)}</strong>
+            </p>
+          </div>
+          <div class="ytd-note">Bu yapay zeka yorumu yalnizca teknik bilgi amaclidir; yatirim tavsiyesi degildir (YTD).</div>
+        `;
+
+        const refBtn = document.getElementById('refreshAnalysisBtn');
+        if (refBtn) refBtn.onclick = () => runGeminiAnalysis(true);
+      }
+
+      function renderChat() {
+        el.chatTabBtn.textContent = `Grafige Sor (${state.chatMessages.length})`;
+        if (!state.chatMessages.length) {
+          el.chatBox.innerHTML = `
+            <div class="card">
+              <h4>Grafik Hakkinda Soru Sor</h4>
+              <p>Ornek: "RSI uyumsuzlugu var mi?", "EMA 200 kirilirsa ne olur?" veya "Su an risk/odul orani nasil?"</p>
+            </div>`;
+          return;
+        }
+        el.chatBox.innerHTML =
+          state.chatMessages
+            .map((m) => `<div class="chat-bubble ${m.role}">${escapeHtml(m.text)}</div>`)
+            .join('') +
+          (state.chatLoading ? '<div class="chat-bubble model">Gemini yaziyor...</div>' : '');
+        el.chatBox.parentElement.scrollTop = el.chatBox.parentElement.scrollHeight;
+      }
+
+      function renderHistory() {
+        el.historyTabBtn.textContent = `Gecmis (${state.history.length})`;
+        if (!state.history.length) {
+          el.historyBody.innerHTML = '<div class="card"><p>Henuz kaydedilmis bir AI analizi yok.</p></div>';
+          return;
+        }
+        el.historyBody.innerHTML = state.history
+          .map((item, i) => `
+            <button class="history-item" data-hidx="${i}">
+              <div class="bias-row" style="margin-bottom:4px;">
+                <strong>${escapeHtml(item.symbol)} (${escapeHtml(item.interval)})</strong>
+                <span class="badge ${escapeHtml(item.market_bias)}">${escapeHtml(item.market_bias)}</span>
+              </div>
+              <div style="font-size:11.5px;color:#9aa4b2;">
+                ${escapeHtml(new Date(item.timestamp).toLocaleString('tr-TR'))} — ${escapeHtml(item.summary.slice(0, 90))}...
+              </div>
+            </button>`)
+          .join('');
+
+        el.historyBody.querySelectorAll('.history-item').forEach((btn) => {
+          btn.onclick = () => {
+            const item = state.history[Number(btn.getAttribute('data-hidx'))];
+            if (!item) return;
+            state.analysis = item;
+            if (item.symbol !== state.symbol || item.interval !== state.interval) {
+              loadMarket(item.symbol, item.interval, item);
+            } else {
+              renderAnalysis();
+              renderAIOverlays();
+            }
+            switchTab('analysis');
+          };
+        });
+      }
+
+      function renderSymbolSelect() {
+        const list = POPULAR_SYMBOLS.includes(state.symbol)
+          ? POPULAR_SYMBOLS
+          : [state.symbol, ...POPULAR_SYMBOLS];
+        el.symbolSelect.innerHTML = list
+          .map((s) => `<option value="${s}" ${s === state.symbol ? 'selected' : ''}>${s}</option>`)
+          .join('');
+      }
+
+      function renderIntervalPills() {
+        el.intervalGroup.innerHTML = INTERVALS
+          .map((iv) => `<button class="pill ${iv === state.interval ? 'active' : ''}" data-iv="${iv}">${iv}</button>`)
+          .join('');
+        el.intervalGroup.querySelectorAll('button').forEach((btn) => {
+          btn.onclick = () => {
+            const iv = btn.getAttribute('data-iv');
+            if (iv && iv !== state.interval) loadMarket(state.symbol, iv, null);
+          };
+        });
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.panel-tab').forEach((t) => {
+          t.classList.toggle('active', t.getAttribute('data-tab') === tabName);
+        });
+        document.querySelectorAll('.tab-pane').forEach((p) => {
+          p.classList.toggle('active', p.id === 'pane-' + tabName);
+        });
+      }
+
+      function openSettingsModal() {
+        el.apiKeyInput.value = state.settings.geminiApiKey;
+        el.modelSelect.value = state.settings.geminiModel;
+        el.customModelInput.value = state.settings.customModel || '';
+        el.screenshotCheckbox.checked = Boolean(state.settings.sendChartScreenshot);
+        el.settingsModal.classList.add('open');
+      }
+
+      function closeSettingsModal() {
+        el.settingsModal.classList.remove('open');
+      }
+
+      // ==========================================
+      // 6. PIYASA YUKLEME VE CANLI AKIS
+      // ==========================================
+      async function loadMarket(symbol, interval, preserveAnalysis) {
+        if (state.wsUnsubscribe) {
+          state.wsUnsubscribe();
+          state.wsUnsubscribe = null;
+        }
+        state.symbol = symbol.trim().toUpperCase();
+        state.interval = interval;
+        state.analysis = preserveAnalysis || null;
+        state.chatMessages = [];
+
+        renderSymbolSelect();
+        renderIntervalPills();
+        renderAnalysis();
+        renderChat();
+        showError(null);
+
+        try {
+          const candles = await fetchKlines(state.symbol, state.interval, 300);
+          state.candles = candles;
+          state.indicators = calculateIndicators(candles);
+
+          candleSeries.setData(candles.map((c) => ({
+            time: c.time, open: c.open, high: c.high, low: c.low, close: c.close
+          })));
+          volumeSeries.setData(candles.map((c) => ({
+            time: c.time,
+            value: c.volume,
+            color: c.close >= c.open ? 'rgba(38,166,154,0.32)' : 'rgba(239,83,80,0.32)'
+          })));
+
+          renderIndicatorSeries();
+          renderAIOverlays();
+          renderHeaderAndMetrics();
+          chart.timeScale().fitContent();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : 'Veri yuklenemedi.');
+        }
+
+        state.wsUnsubscribe = subscribeKlineStream(
+          state.symbol,
+          state.interval,
+          (live) => {
+            if (!state.candles.length) {
+              state.candles = [live];
+            } else {
+              const last = state.candles[state.candles.length - 1];
+              if (last.time === live.time) state.candles[state.candles.length - 1] = live;
+              else if (live.time > last.time) {
+                state.candles.push(live);
+                if (state.candles.length > 350) state.candles.shift();
+              } else {
+                return;
+              }
+            }
+
+            candleSeries.update({
+              time: live.time, open: live.open, high: live.high, low: live.low, close: live.close
+            });
+            volumeSeries.update({
+              time: live.time,
+              value: live.volume,
+              color: live.close >= live.open ? 'rgba(38,166,154,0.32)' : 'rgba(239,83,80,0.32)'
+            });
+
+            state.indicators = calculateIndicators(state.candles);
+            renderIndicatorSeries();
+            renderHeaderAndMetrics();
+          },
+          (status) => {
+            el.wsDot.className = 'dot ' + status;
+          }
+        );
+      }
+
+      // ==========================================
+      // 7. OLAY BAGLANTILARI VE BASLATMA
+      // ==========================================
+      function bindEvents() {
+        el.symbolSelect.onchange = () => loadMarket(el.symbolSelect.value, state.interval, null);
+        el.analyzeBtn.onclick = () => runGeminiAnalysis(false);
+        el.settingsBtn.onclick = openSettingsModal;
+        el.cancelSettingsBtn.onclick = closeSettingsModal;
+        el.settingsModal.onclick = (e) => { if (e.target === el.settingsModal) closeSettingsModal(); };
+        el.closeErrorBtn.onclick = () => showError(null);
+
+        el.saveSettingsBtn.onclick = () => {
+          state.settings = {
+            geminiApiKey: el.apiKeyInput.value.trim(),
+            geminiModel: el.modelSelect.value,
+            customModel: el.customModelInput.value.trim(),
+            sendChartScreenshot: el.screenshotCheckbox.checked
+          };
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+          closeSettingsModal();
+          showError(null);
+          renderAnalysis();
+        };
+
+        el.openCustomSymbolBtn.onclick = () => {
+          const sym = el.customSymbolInput.value.trim().toUpperCase();
+          if (sym.length >= 4) {
+            el.customSymbolInput.value = '';
+            closeSettingsModal();
+            loadMarket(sym, state.interval, null);
+          }
+        };
+
+        el.toggleEmaBtn.onclick = () => {
+          state.showEMA = !state.showEMA;
+          el.toggleEmaBtn.classList.toggle('active', state.showEMA);
+          renderIndicatorSeries();
+        };
+
+        el.toggleBbBtn.onclick = () => {
+          state.showBB = !state.showBB;
+          el.toggleBbBtn.classList.toggle('active', state.showBB);
+          renderIndicatorSeries();
+        };
+
+        el.toggleOverlayBtn.onclick = () => {
+          state.showAIOverlays = !state.showAIOverlays;
+          el.toggleOverlayBtn.classList.toggle('active', state.showAIOverlays);
+          renderAIOverlays();
+        };
+
+        el.fitBtn.onclick = () => { if (chart) chart.timeScale().fitContent(); };
+
+        document.querySelectorAll('.panel-tab').forEach((tab) => {
+          tab.onclick = () => switchTab(tab.getAttribute('data-tab'));
+        });
+
+        el.chatSendBtn.onclick = sendChatQuestion;
+        el.chatInput.onkeydown = (e) => { if (e.key === 'Enter') sendChatQuestion(); };
+      }
+
+      async function bootstrap() {
+        renderSymbolSelect();
+        renderIntervalPills();
+        renderHistory();
+        renderChat();
+        bindEvents();
+
+        try {
+          LC = await ensureLightweightCharts();
+          initChart();
+          await loadMarket(state.symbol, state.interval, null);
+        } catch (err) {
+          showError(err instanceof Error ? err.message : 'Uygulama baslatilamadi.');
+        }
+      }
+
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>

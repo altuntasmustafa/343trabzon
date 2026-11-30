@@ -1,0 +1,16 @@
+{
+  "appId": "com.aitradingview.app",
+  "appName": "AI TradingView",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  },
+  "android": {
+    "backgroundColor": "#0b0e14"
+  }
+}
